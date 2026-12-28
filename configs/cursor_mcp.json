@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "cn-einvoice": {
+      "command": "cn-einvoice-mcp",
+      "args": [],
+      "env": {
+        "PYTHONUTF8": "1"
+      }
+    }
+  }
+}

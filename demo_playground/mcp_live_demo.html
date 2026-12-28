@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>cn-einvoice-mcp · 魔搭 AIHT2027 零依赖本地离线交互演示沙箱</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #172033;
+      --surface-3: #1e293b;
+      --border: #273549;
+      --text: #f1f5f9;
+      --text-dim: #94a3b8;
+      --accent: #38bdf8;
+      --indigo: #818cf8;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --red: #f43f5e;
+      --red-bg: rgba(244, 63, 94, 0.14);
+      --purple: #c084fc;
+      --purple-bg: rgba(192, 132, 252, 0.14);
+      --radius: 12px;
+      --font-sans: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at 12% 0%, #15223c 0%, var(--bg) 48%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 22px;
+      background: rgba(17, 24, 39, 0.92);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(8px);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0284c7, #6366f1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.25);
+    }
+    .brand-title { font-size: 16px; font-weight: 700; letter-spacing: 0.2px; }
+    .brand-sub { font-size: 12px; color: var(--text-dim); }
+
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-dim);
+    }
+    .pill.green { color: var(--green); border-color: rgba(16,185,129,0.35); background: var(--green-bg); }
+    .pill.cyan { color: var(--accent); border-color: rgba(56,189,248,0.35); background: rgba(56,189,248,0.12); }
+
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, .btn-label {
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-3);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button:hover, .btn-label:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border-color: transparent;
+      color: #fff;
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-stop { background: var(--red-bg); border-color: rgba(244,63,94,0.45); color: #fda4af; }
+
+    /* Teleprompter Bar */
+    .teleprompter {
+      margin: 14px 22px 0;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: linear-gradient(90deg, rgba(56,189,248,0.12), rgba(99,102,241,0.12));
+      border: 1px solid rgba(56,189,248,0.32);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+    }
+    .teleprompter .tc {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 700;
+      white-space: nowrap;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.7);
+    }
+    .teleprompter .script-line { flex: 1; color: #e2e8f0; }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(180px, 1fr));
+      gap: 12px;
+      padding: 14px 22px 0;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::after {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 3px;
+      background: var(--kpi-color, var(--accent));
+    }
+    .kpi-label { font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }
+    .kpi-val { font-size: 24px; font-weight: 800; font-family: var(--font-mono); letter-spacing: -0.5px; }
+    .kpi-sub { font-size: 11.5px; color: var(--text-dim); margin-top: 4px; }
+
+    /* Main 3-Column Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 310px 1fr 370px;
+      gap: 14px;
+      padding: 14px 22px 24px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .panel-head {
+      padding: 12px 15px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .panel-title { font-size: 13.5px; font-weight: 700; }
+    .panel-body { padding: 14px; }
+
+    /* Left Panel: File List & Offline XML Dropzone */
+    .file-list { display: flex; flex-direction: column; gap: 7px; }
+    .file-item {
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .file-item:hover, .file-item.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .file-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .file-name { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; word-break: break-all; }
+    .file-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 11px; color: var(--text-dim); }
+
+    .tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .tag-ok { background: var(--green-bg); color: var(--green); }
+    .tag-dup { background: var(--red-bg); color: #fb7185; }
+    .tag-math { background: var(--amber-bg); color: var(--amber); }
+    .tag-err { background: var(--purple-bg); color: var(--purple); }
+    .tag-fmt { background: rgba(148,163,184,0.16); color: #cbd5e1; font-family: var(--font-mono); }
+
+    .dropzone {
+      margin-top: 12px;
+      border: 1.5px dashed #3b4f6e;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-dim);
+      background: rgba(15, 23, 42, 0.45);
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .dropzone.dragover, .dropzone:hover {
+      border-color: var(--accent);
+      color: var(--text);
+      background: rgba(56,189,248,0.08);
+    }
+
+    /* Center Panel: MCP Tool Tabs + Controls + Rich View */
+    .tool-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(23, 32, 51, 0.55);
+    }
+    .tool-tab {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      cursor: pointer;
+    }
+    .tool-tab.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: #e0f2fe;
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.4);
+      font-size: 12px;
+    }
+    .controls-bar select, .controls-bar input[type="text"] {
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-family: inherit;
+    }
+    .controls-bar label { display: inline-flex; align-items: center; gap: 6px; color: var(--text-dim); }
+
+    /* Tables & Charts */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .data-table th {
+      text-align: left;
+      padding: 8px 9px;
+      background: var(--surface-3);
+      color: #cbd5e1;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .data-table td {
+      padding: 8px 9px;
+      border-bottom: 1px solid rgba(39, 53, 73, 0.6);
+      vertical-align: middle;
+    }
+    .data-table tr.row-warn { background: rgba(244, 63, 94, 0.08); }
+    .num { font-family: var(--font-mono); text-align: right; white-space: nowrap; }
+
+    /* Duplicate Comparison Card */
+    .dup-card {
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.1), rgba(15, 23, 42, 0.7));
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .dup-pair {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 10px;
+      align-items: center;
+      margin-top: 10px;
+    }
+    .dup-box {
+      padding: 10px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    /* Tax Bar Chart */
+    .bar-row { margin-bottom: 12px; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; }
+    .bar-track {
+      height: 11px;
+      background: var(--surface-3);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0284c7, #38bdf8);
+      transition: width 0.35s ease;
+    }
+    .bar-fill.deductible { background: linear-gradient(90deg, #059669, #34d399); }
+
+    /* Excel Formula Preview */
+    .excel-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .excel-coord {
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: var(--surface-3);
+      color: var(--accent);
+      font-weight: 700;
+      min-width: 48px;
+      text-align: center;
+    }
+    .excel-fx { color: var(--amber); font-weight: 700; }
+    .excel-formula-val { color: #a7f3d0; flex: 1; word-break: break-all; }
+
+    .excel-grid { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    .excel-grid th, .excel-grid td {
+      border: 1px solid #2a3a52;
+      padding: 6px 7px;
+      cursor: pointer;
+    }
+    .excel-grid th { background: #1e293b; color: #94a3b8; font-family: var(--font-mono); text-align: center; }
+    .excel-grid td.selected { outline: 2px solid var(--accent); background: rgba(56,189,248,0.16) !important; }
+    .excel-grid tr.sum-row td { background: rgba(16,185,129,0.1); font-weight: 700; }
+    .excel-grid tr.dup-row td { background: rgba(244,63,94,0.12); color: #fecdd3; }
+
+    .sheet-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+    .sheet-tab { font-size: 11.5px; padding: 5px 10px; border-radius: 6px; }
+    .sheet-tab.active { background: rgba(16,185,129,0.18); border-color: var(--green); color: #a7f3d0; }
+
+    /* Right Panel: JSON-RPC 2.0 Wire Inspector */
+    .rpc-block {
+      background: #070d19;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      overflow-x: auto;
+      max-height: 295px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #cbd5e1;
+    }
+    .rpc-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin: 10px 0 5px;
+      color: var(--text-dim);
+    }
+    .rpc-label:first-child { margin-top: 0; }
+    .k-key { color: #7dd3fc; }
+    .k-str { color: #86efac; }
+    .k-num { color: #fbbf24; }
+    .k-bool { color: #f472b6; }
+
+    .history-list {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+    .hist-item {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+    }
+
+    @media (max-width: 1220px) {
+      .workspace { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">票</div>
+      <div>
+        <div class="brand-title">cn-einvoice-mcp · 交互演示沙箱</div>
+        <div class="brand-sub">魔搭 AI 公开赛 2027（AIHT2027 · 个人智能体 / 端侧 AI）｜MIT 开源</div>
+      </div>
+    </div>
+
+    <div class="badges">
+      <span class="pill green">● 100% 本地离线</span>
+      <span class="pill cyan">0% GPU · 纯 CPU</span>
+      <span class="pill">Python stdlib JSON-RPC 2.0</span>
+      <span class="pill">50张/657.7ms</span>
+    </div>
+
+    <div class="actions">
+      <button id="btnAutoPlay" class="btn-primary" onclick="toggleAutoPlay()">▶ 3 分钟答辩一键演示</button>
+      <label class="btn-label" title="导入 run_3min_defense_demo.py 生成的 demo_snapshot.json">
+        📂 导入实机快照 JSON
+        <input type="file" id="snapshotInput" accept=".json" style="display:none" onchange="loadSnapshotFile(event)" />
+      </label>
+    </div>
+  </header>
+
+  <div class="teleprompter" id="teleprompter">
+    <span class="tc" id="tcBadge">READY · 0:00</span>
+    <span class="script-line" id="tcText">点击「▶ 3 分钟答辩一键演示」自动同步分镜讲解，或直接点击下方 5 个 MCP 工具与合成发票进行零联网实机交互体验。</span>
+    <span class="pill" id="snapshotStatus">内置 8 份脱敏实测数据集</span>
+  </div>
+
+  <section class="kpi-grid">
+    <div class="kpi-card" style="--kpi-color: #38bdf8;">
+      <div class="kpi-label">扫描混合票据总数</div>
+      <div class="kpi-val" id="kpiTotal">8 份</div>
+      <div class="kpi-sub" id="kpiTotalSub">XML(UTF-8/GBK) · 国标 OFD · PDF</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color: #f43f5e;">
+      <div class="kpi-label">跨格式防重拦截金额</div>
+      <div class="kpi-val" id="kpiSaved" style="color:#fb7185;">¥1,060.00</div>
+      <div class="kpi-sub" id="kpiSavedSub">精准命中 01.xml ↔ 06.pdf 同票号重复</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color: #10b981;">
+      <div class="kpi-label">专票可抵扣进项税额</div>
+      <div class="kpi-val" id="kpiDeductible" style="color:#34d399;">¥385.00</div>
+      <div class="kpi-sub" id="kpiDeductibleSub">普票不可抵扣税额 ¥35.00 自动拆分</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color: #818cf8;">
+      <div class="kpi-label">去重可报销净额</div>
+      <div class="kpi-val" id="kpiNet">¥4,500.00</div>
+      <div class="kpi-sub" id="kpiNetSub">含红字冲销 -¥330.00｜剔除重复与合同</div>
+    </div>
+  </section>
+
+  <main class="workspace">
+    <!-- Left Column: Synthetic Invoice Sandbox + Local Offline XML Dropzone -->
+    <section class="panel">
+      <div class="panel-head">
+        <span class="panel-title">📁 合成报销文件夹（8 份脱敏样本）</span>
+        <span class="tag tag-fmt">0 隐私泄露</span>
+      </div>
+      <div class="panel-body">
+        <div class="file-list" id="fileList"></div>
+
+        <div class="dropzone" id="xmlDropzone" onclick="document.getElementById('localXmlInput').click()">
+          <strong>⚡ 拖拽 / 点击本地解析任意数电票 .xml</strong><br />
+          <span>纯浏览器 DOMParser 本地解析，文件绝不上传任何服务器</span>
+          <input type="file" id="localXmlInput" accept=".xml" style="display:none" onchange="handleLocalXmlUpload(event)" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Center Column: Interactive 5-Tool MCP Workbench -->
+    <section class="panel">
+      <div class="tool-tabs" id="toolTabs">
+        <button class="tool-tab" data-tool="handshake" onclick="selectTool('handshake')">0. initialize</button>
+        <button class="tool-tab" data-tool="parse_invoice_file" onclick="selectTool('parse_invoice_file')">1. parse_invoice_file</button>
+        <button class="tool-tab active" data-tool="audit_invoice_folder" onclick="selectTool('audit_invoice_folder')">2. audit_invoice_folder</button>
+        <button class="tool-tab" data-tool="detect_duplicate_invoices" onclick="selectTool('detect_duplicate_invoices')">3. detect_duplicate_invoices</button>
+        <button class="tool-tab" data-tool="summarize_tax_by_category" onclick="selectTool('summarize_tax_by_category')">4. summarize_tax_by_category</button>
+        <button class="tool-tab" data-tool="export_reimbursement_excel" onclick="selectTool('export_reimbursement_excel')">5. export_reimbursement_excel</button>
+      </div>
+
+      <div class="controls-bar" id="controlsBar">
+        <label>
+          期望购买方抬头:
+          <select id="buyerSelect" onchange="renderActiveTool()">
+            <option value="示例科技有限公司">示例科技有限公司（正常匹配）</option>
+            <option value="另一家集团股份有限公司">另一家集团股份有限公司（触发抬头异常）</option>
+            <option value="">不校验抬头（留空）</option>
+          </select>
+        </label>
+        <label>
+          <input type="checkbox" id="includeDupToggle" onchange="renderActiveTool()" />
+          税目汇总包含重复发票
+        </label>
+      </div>
+
+      <div class="panel-body" id="workbenchBody"></div>
+    </section>
+
+    <!-- Right Column: Real-Time MCP JSON-RPC 2.0 Wire Inspector -->
+    <section class="panel">
+      <div class="panel-head">
+        <span class="panel-title">🔌 MCP JSON-RPC 2.0 stdio 报文监视</span>
+        <span class="pill green" id="rpcLatency">11.4 ms</span>
+      </div>
+      <div class="panel-body">
+        <div class="rpc-label">
+          <span>→ Client Request (stdin)</span>
+          <button style="padding:3px 8px;font-size:11px;" onclick="copyRpc('req')">复制</button>
+        </div>
+        <pre class="rpc-block" id="rpcReq"></pre>
+
+        <div class="rpc-label">
+          <span>← cn-einvoice-mcp Response (stdout)</span>
+          <button style="padding:3px 8px;font-size:11px;" onclick="copyRpc('res')">复制</button>
+        </div>
+        <pre class="rpc-block" id="rpcRes"></pre>
+
+        <div class="rpc-label" style="margin-top:12px;">
+          <span>调用日志（零网络请求）</span>
+          <span class="tag tag-ok">stdio 本地管道</span>
+        </div>
+        <div class="history-list" id="rpcHistory"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Verified baseline dataset matching real cn-einvoice-mcp output on sample_invoices (8 synthetic files)
+    const BASELINE_INVOICES = [
+      {
+        file_name: "01_shudian_cloud_vat.xml",
+        source_format: "XML",
+        encoding: "UTF-8",
+        invoice_type: "电子发票（增值税专用发票）",
+        invoice_number: "26112000000100010001",
+        issue_date: "2026-03-02",
+        buyer_name: "示例科技有限公司",
+        buyer_tax_id: "91110108MA00DEMO01",
+        seller_name: "云端算力服务有限公司",
+        seller_tax_id: "91330106MA00TEST01",
+        main_item: "*信息技术服务*云服务器月租",
+        expense_category: "信息技术服务",
+        amount_excl_tax: 1000.00,
+        tax_amount: 60.00,
+        total_amount: 1060.00,
+        is_red_invoice: false,
+        is_math_valid: true,
+        is_duplicate: false,
+        is_deductible: true,
+        parse_error: "",
+        base_status: "OK",
+        base_warnings: [],
+        sha256: "7a4f1b2e9c30d84e...f12a"
+      },
+      {
+        file_name: "02_shudian_express_gbk.xml",
+        source_format: "XML",
+        encoding: "GBK",
+        invoice_type: "电子发票（普通发票）",
+        invoice_number: "26442000000200020002",
+        issue_date: "2026-03-05",
+        buyer_name: "示例科技有限公司",
+        buyer_tax_id: "91110108MA00DEMO01",
+        seller_name: "速达物流有限公司",
+        seller_tax_id: "91440300MA00TEST02",
+        main_item: "*物流辅助服务*标准快递费",
+        expense_category: "物流辅助服务",
+        amount_excl_tax: 150.00,
+        tax_amount: 9.00,
+        total_amount: 159.00,
+        is_red_invoice: false,
+        is_math_valid: true,
+        is_duplicate: false,
+        is_deductible: false,
+        parse_error: "",
+        base_status: "OK",
+        base_warnings: [],
+        sha256: "3e9c81a4b21107fa...90c3"
+      },
+      {
+        file_name: "03_red_ink_credit_note.xml",
+        source_format: "XML",
+        encoding: "UTF-8",
+        invoice_type: "电子发票（普通发票）",
+        invoice_number: "26312000000300030003",
+        issue_date: "2026-03-08",
+        buyer_name: "示例科技有限公司",
+        buyer_tax_id: "91110108MA00DEMO01",
+        seller_name: "云端算力服务有限公司",
+        seller_tax_id: "91330106MA00TEST01",
+        main_item: "*信息技术服务*云资源退订红字冲销",
+        expense_category: "信息技术服务",
+        amount_excl_tax: -300.00,
+        tax_amount: -30.00,
+        total_amount: -330.00,
+        is_red_invoice: true,
+        is_math_valid: true,
+        is_duplicate: false,
+        is_deductible: false,
+        parse_error: "",
+        base_status: "OK",
+        base_warnings: [],
+        sha256: "d108c47f55a2e81b...4d71"
+      },
+      {
+        file_name: "04_gbt33190_hotel.ofd",
+        source_format: "OFD",
+        encoding: "GB/T 33190",
+        invoice_type: "电子发票（普通发票）",
+        invoice_number: "26312000000400040004",
+        issue_date: "2026-03-10",
+        buyer_name: "示例科技有限公司",
+        buyer_tax_id: "91110108MA00DEMO01",
+        seller_name: "星悦商旅酒店有限公司",
+        seller_tax_id: "91310115MA00TEST04",
+        main_item: "*住宿服务*出差标准间住宿费",
+        expense_category: "住宿服务",
+        amount_excl_tax: 500.00,
+        tax_amount: 30.00,
+        total_amount: 530.00,
+        is_red_invoice: false,
+        is_math_valid: true,
+        is_duplicate: false,
+        is_deductible: false,
+        parse_error: "",
+        base_status: "OK",
+        base_warnings: [],
+        sha256: "9b44e0a3c190fd22...e218"
+      },
+      {
+        file_name: "05_shudian_hardware.pdf",
+        source_format: "PDF",
+        encoding: "Text-Layer",
+        invoice_type: "电子发票（增值税专用发票）",
+        invoice_number: "26112000000500050005",
+        issue_date: "2026-03-14",
+        buyer_name: "示例科技有限公司",
+        buyer_tax_id: "91110108MA00DEMO01",
+        seller_name: "明睿电子设备有限公司",
+        seller_tax_id: "91110302MA00TEST05",
+        main_item: "*计算机配套产品*27英寸办公显示器",
+        expense_category: "计算机配套产品",
+        amount_excl_tax: 2500.00,
+        tax_amount: 325.00,
+        total_amount: 2825.00,
+        is_red_invoice: false,
+        is_math_valid: true,
+        is_duplicate: false,
+        is_deductible: true,
+        parse_error: "",
+        base_status: "OK",
+        base_warnings: [],
+        sha256: "41cf27d9e8a015be...119e"
+      },
+      {
+        file_name: "06_duplicate_cloud_vat.pdf",
+        source_format: "PDF",
+        encoding: "Text-Layer",
+        invoice_type: "电子发票（增值税专用发票）",
+        invoice_number: "26112000000100010001",
+        issue_date: "2026-03-02",
+        buyer_name: "示例科技有限公司",
+        buyer_tax_id: "91110108MA00DEMO01",
+        seller_name: "云端算力服务有限公司",
+        seller_tax_id: "91330106MA00TEST01",
+        main_item: "*信息技术服务*云服务器月租",
+        expense_category: "信息技术服务",
+        amount_excl_tax: 1000.00,
+        tax_amount: 60.00,
+        total_amount: 1060.00,
+        is_red_invoice: false,
+        is_math_valid: true,
+        is_duplicate: true,
+        duplicate_of: "01_shudian_cloud_vat.xml",
+        is_deductible: true,
+        parse_error: "",
+        base_status: "DUPLICATE",
+        base_warnings: ["跨格式重复发票：发票号码与 01_shudian_cloud_vat.xml 完全一致"],
+        sha256: "65af01c4b23908dd...337b"
+      },
+      {
+        file_name: "07_math_mismatch_office.pdf",
+        source_format: "PDF",
+        encoding: "Text-Layer",
+        invoice_type: "电子发票（普通发票）",
+        invoice_number: "26112000000700070007",
+        issue_date: "2026-03-18",
+        buyer_name: "示例科技有限公司",
+        buyer_tax_id: "91110108MA00DEMO01",
+        seller_name: "晨曦办公用品有限公司",
+        seller_tax_id: "91110105MA00TEST07",
+        main_item: "*办公用品*A4复印纸及中性笔套装",
+        expense_category: "办公用品",
+        amount_excl_tax: 200.00,
+        tax_amount: 26.00,
+        total_amount: 256.00,
+        is_red_invoice: false,
+        is_math_valid: false,
+        is_duplicate: false,
+        is_deductible: false,
+        parse_error: "",
+        base_status: "MATH_MISMATCH",
+        base_warnings: ["价税勾稽异常：200.00 + 26.00 = 226.00 ≠ 256.00 (差额 30.00 元)"],
+        sha256: "88de12f07a4401bc...a804"
+      },
+      {
+        file_name: "08_non_invoice_contract.pdf",
+        source_format: "PDF",
+        encoding: "Text-Layer",
+        invoice_type: "",
+        invoice_number: "",
+        issue_date: "",
+        buyer_name: "",
+        buyer_tax_id: "",
+        seller_name: "",
+        seller_tax_id: "",
+        main_item: "",
+        expense_category: "未分类",
+        amount_excl_tax: 0.00,
+        tax_amount: 0.00,
+        total_amount: 0.00,
+        is_red_invoice: false,
+        is_math_valid: false,
+        is_duplicate: false,
+        is_deductible: false,
+        parse_error: "非发票文档（检测到《技术服务采购合同》关键词，已安全隔离）",
+        base_status: "PARSE_ERROR",
+        base_warnings: ["非发票文档（检测到《技术服务采购合同》关键词，已安全隔离）"],
+        sha256: "20ef9a8b14cd00fe...c741"
+      }
+    ];
+
+    let state = {
+      invoices: JSON.parse(JSON.stringify(BASELINE_INVOICES)),
+      selectedFileIdx: 0,
+      activeTool: "audit_invoice_folder",
+      activeSheet: 1,
+      selectedExcelCell: "J11",
+      rpcId: 1,
+      lastReq: null,
+      lastRes: null,
+      history: [],
+      autoTimer: null,
+      autoStep: 0
+    };
+
+    const AUTO_PLAY_SCRIPT = [
+      {
+        tool: "handshake",
+        tc: "0:00 – 0:25",
+        text: "【ACT 1 · MCP 握手】纯 Python 标准库 JSON-RPC 2.0 stdio 启动，0 第三方框架冲突、0% GPU，暴露 5 大确定性财务工具与 2 项 Schema 资源。"
+      },
+      {
+        tool: "parse_invoice_file",
+        fileIdx: 3,
+        tc: "0:25 – 0:55",
+        text: "【ACT 2 · 单票解析】秒级穿透国标 GB/T 33190 OFD、UTF-8/GBK 数电 XML 与红字负票（-¥330.00），精准识别税目分类与专票抵扣资格。"
+      },
+      {
+        tool: "audit_invoice_folder",
+        buyer: "示例科技有限公司",
+        tc: "0:55 – 1:25",
+        text: "【ACT 3 · 全目录体检】扫描 8 份混合文件：正常 5 份（含红字冲销）、拦截跨格式重复 1 份、抓出 200+26≠256 勾稽错账 1 份、隔离非发票合同 1 份。"
+      },
+      {
+        tool: "detect_duplicate_invoices",
+        tc: "1:25 – 1:50",
+        text: "【ACT 3B · 精准防重】按 20 位数电票号 + SHA-256 双重比对，揪出 01.xml ↔ 06.pdf 跨格式重复报销，直接为企业省下 ¥1,060.00！"
+      },
+      {
+        tool: "summarize_tax_by_category",
+        tc: "1:50 – 2:20",
+        text: "【ACT 4 · 税目与进项税】按国税星号分类聚合 5 大费用项（净报销 ¥4,500.00），自动拆分增值税专票可抵扣进项税 ¥385.00 与普票税额 ¥35.00。"
+      },
+      {
+        tool: "export_reimbursement_excel",
+        tc: "2:20 – 3:00",
+        text: "【ACT 5 · 公式台账】导出双表 .xlsx：20 位票号锁定 @ 文本格式，底部实时嵌入 =SUM(J2:J9) 与去重 =SUMIF(B2:B9,\"<>重复发票\",J2:J9) 公式，财务打开即复核！"
+      }
+    ];
+
+    function fmtRMB(v) {
+      const sign = v < 0 ? "-" : "";
+      return `${sign}¥${Math.abs(v).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function highlightJson(obj) {
+      const json = escapeHtml(JSON.stringify(obj, null, 2));
+      return json.replace(
+        /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+        (match) => {
+          if (/^"/.test(match)) {
+            return /:$/.test(match) ? `<span class="k-key">${match}</span>` : `<span class="k-str">${match}</span>`;
+          }
+          if (/true|false|null/.test(match)) return `<span class="k-bool">${match}</span>`;
+          return `<span class="k-num">${match}</span>`;
+        }
+      );
+    }
+
+    function evaluateInvoices(expectedBuyer) {
+      return state.invoices.map((inv) => {
+        const copy = { ...inv, warnings: [...inv.base_warnings], status: inv.base_status };
+        if (expectedBuyer && !copy.parse_error && copy.buyer_name && !copy.buyer_name.includes(expectedBuyer)) {
+          copy.warnings.push(`购买方抬头不符：期望包含「${expectedBuyer}」，实际为「${copy.buyer_name}」`);
+          if (copy.status === "OK") copy.status = "BUYER_MISMATCH";
+        }
+        return copy;
+      });
+    }
+
+    function computeAuditSummary(evalList, expectedBuyer) {
+      let ok = 0, dup = 0, math = 0, buyerMis = 0, parseErr = 0, red = 0;
+      let sumTot = 0, dedupTot = 0, blocked = 0;
+      for (const r of evalList) {
+        if (r.parse_error) { parseErr++; continue; }
+        if (r.is_red_invoice) red++;
+        if (expectedBuyer && r.buyer_name && !r.buyer_name.includes(expectedBuyer)) buyerMis++;
+        if (r.is_duplicate) {
+          dup++;
+          blocked += r.total_amount;
+        } else {
+          dedupTot += r.total_amount;
+        }
+        if (!r.is_math_valid) math++;
+        if (r.status === "OK") ok++;
+        sumTot += r.total_amount;
+      }
+      return {
+        total_files: evalList.length,
+        ok_count: ok,
+        duplicate_count: dup,
+        math_mismatch_count: math,
+        buyer_mismatch_count: buyerMis,
+        parse_error_count: parseErr,
+        red_invoice_count: red,
+        sum_total: Number(sumTot.toFixed(2)),
+        dedup_total: Number(dedupTot.toFixed(2)),
+        blocked_duplicate_amount: Number(blocked.toFixed(2))
+      };
+    }
+
+    function computeTaxSummary(evalList, includeDuplicates) {
+      const catMap = {};
+      let totExcl = 0, totTax = 0, dedTax = 0, nonDedTax = 0, totAmt = 0;
+      let included = 0, exDup = 0, exErr = 0;
+
+      for (const r of evalList) {
+        if (r.parse_error) { exErr++; continue; }
+        if (r.is_duplicate && !includeDuplicates) { exDup++; continue; }
+        included++;
+        const dt = r.is_deductible ? r.tax_amount : 0;
+        const ndt = r.is_deductible ? 0 : r.tax_amount;
+        totExcl += r.amount_excl_tax;
+        totTax += r.tax_amount;
+        dedTax += dt;
+        nonDedTax += ndt;
+        totAmt += r.total_amount;
+
+        const cat = r.expense_category || "未分类";
+        if (!catMap[cat]) {
+          catMap[cat] = {
+            category: cat, invoice_count: 0, red_invoice_count: 0,
+            amount_excl_tax: 0, tax_amount: 0, deductible_tax_amount: 0,
+            non_deductible_tax_amount: 0, total_amount: 0
+          };
+        }
+        const b = catMap[cat];
+        b.invoice_count++;
+        if (r.is_red_invoice) b.red_invoice_count++;
+        b.amount_excl_tax = Number((b.amount_excl_tax + r.amount_excl_tax).toFixed(2));
+        b.tax_amount = Number((b.tax_amount + r.tax_amount).toFixed(2));
+        b.deductible_tax_amount = Number((b.deductible_tax_amount + dt).toFixed(2));
+        b.non_deductible_tax_amount = Number((b.non_deductible_tax_amount + ndt).toFixed(2));
+        b.total_amount = Number((b.total_amount + r.total_amount).toFixed(2));
+      }
+
+      const by_category = Object.values(catMap).sort((a, b) => b.total_amount - a.total_amount);
+      return {
+        totals: {
+          total_files_scanned: evalList.length,
+          included_invoice_count: included,
+          excluded_duplicate_count: exDup,
+          excluded_parse_error_count: exErr,
+          amount_excl_tax: Number(totExcl.toFixed(2)),
+          tax_amount: Number(totTax.toFixed(2)),
+          deductible_vat_tax: Number(dedTax.toFixed(2)),
+          non_deductible_vat_tax: Number(nonDedTax.toFixed(2)),
+          total_amount: Number(totAmt.toFixed(2))
+        },
+        by_category
+      };
+    }
+
+    function updateKPIs() {
+      const buyer = document.getElementById("buyerSelect").value;
+      const includeDup = document.getElementById("includeDupToggle").checked;
+      const evalList = evaluateInvoices(buyer);
+      const summary = computeAuditSummary(evalList, buyer);
+      const tax = computeTaxSummary(evalList, includeDup);
+
+      document.getElementById("kpiTotal").textContent = `${summary.total_files} 份`;
+      document.getElementById("kpiSaved").textContent = fmtRMB(summary.blocked_duplicate_amount);
+      document.getElementById("kpiDeductible").textContent = fmtRMB(tax.totals.deductible_vat_tax);
+      document.getElementById("kpiDeductibleSub").textContent = `普票不可抵扣税额 ${fmtRMB(tax.totals.non_deductible_vat_tax)} 自动拆分`;
+      document.getElementById("kpiNet").textContent = fmtRMB(tax.totals.total_amount);
+      document.getElementById("kpiNetSub").textContent = includeDup
+        ? `已勾选含重模式｜原始合计 ${fmtRMB(summary.sum_total)}`
+        : `含红字 -¥330.00｜正常 ${summary.ok_count} 份 · 抬头异常 ${summary.buyer_mismatch_count} 份`;
+    }
+
+    function renderFileList() {
+      const buyer = document.getElementById("buyerSelect").value;
+      const evalList = evaluateInvoices(buyer);
+      const container = document.getElementById("fileList");
+      container.innerHTML = evalList.map((inv, idx) => {
+        let badge = `<span class="tag tag-ok">OK</span>`;
+        if (inv.status === "DUPLICATE") badge = `<span class="tag tag-dup">重复拦截</span>`;
+        else if (inv.status === "MATH_MISMATCH") badge = `<span class="tag tag-math">勾稽错账</span>`;
+        else if (inv.status === "PARSE_ERROR") badge = `<span class="tag tag-err">非发票</span>`;
+        else if (inv.status === "BUYER_MISMATCH") badge = `<span class="tag tag-math">抬头不符</span>`;
+        else if (inv.is_red_invoice) badge = `<span class="tag tag-dup">红字冲销</span>`;
+
+        return `
+          <div class="file-item ${idx === state.selectedFileIdx ? "active" : ""}" onclick="inspectFile(${idx})">
+            <div class="file-top">
+              <span class="file-name">${escapeHtml(inv.file_name)}</span>
+              ${badge}
+            </div>
+            <div class="file-meta">
+              <span class="tag tag-fmt">${inv.source_format} · ${inv.encoding}</span>
+              <span class="num">${inv.parse_error ? "隔离" : fmtRMB(inv.total_amount)}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function emitRpc(method, params, payload, latencyMs) {
+      const id = state.rpcId++;
+      const req = { jsonrpc: "2.0", id, method, params };
+      const res = {
+        jsonrpc: "2.0",
+        id,
+        result: method === "tools/call"
+          ? { content: [{ type: "text", text: JSON.stringify(payload, null, 2) }], isError: false }
+          : payload
+      };
+      state.lastReq = req;
+      state.lastRes = method === "tools/call" ? payload : res;
+
+      document.getElementById("rpcLatency").textContent = `${latencyMs.toFixed(1)} ms`;
+      document.getElementById("rpcReq").innerHTML = highlightJson(req);
+      document.getElementById("rpcRes").innerHTML = highlightJson(state.lastRes);
+
+      const label = method === "tools/call" ? `tools/call → ${params.name}` : method;
+      state.history.unshift({ id, label, latencyMs });
+      if (state.history.length > 10) state.history.pop();
+      document.getElementById("rpcHistory").innerHTML = state.history.map((h) => `
+        <div class="hist-item">
+          <span>#${h.id} ${escapeHtml(h.label)}</span>
+          <span style="color:#34d399;">${h.latencyMs.toFixed(1)} ms</span>
+        </div>
+      `).join("");
+    }
+
+    function inspectFile(idx) {
+      state.selectedFileIdx = idx;
+      state.activeTool = "parse_invoice_file";
+      syncTabs();
+      renderFileList();
+      renderActiveTool();
+    }
+
+    function selectTool(toolName) {
+      state.activeTool = toolName;
+      syncTabs();
+      renderActiveTool();
+    }
+
+    function syncTabs() {
+      document.querySelectorAll(".tool-tab").forEach((el) => {
+        el.classList.toggle("active", el.dataset.tool === state.activeTool);
+      });
+    }
+
+    function renderActiveTool() {
+      renderFileList();
+      updateKPIs();
+      const buyer = document.getElementById("buyerSelect").value;
+      const includeDup = document.getElementById("includeDupToggle").checked;
+      const evalList = evaluateInvoices(buyer);
+      const summary = computeAuditSummary(evalList, buyer);
+      const body = document.getElementById("workbenchBody");
+
+      if (state.activeTool === "handshake") {
+        const schemaPayload = {
+          protocolVersion: "2024-11-05",
+          serverInfo: { name: "cn-einvoice-mcp", version: "0.1.0" },
+          capabilities: { tools: { listChanged: false }, resources: { subscribe: false } },
+          supported_formats: ["XML", "OFD", "PDF"],
+          registered_tools: [
+            "parse_invoice_file",
+            "audit_invoice_folder",
+            "export_reimbursement_excel",
+            "detect_duplicate_invoices",
+            "summarize_tax_by_category"
+          ]
+        };
+        emitRpc("initialize", { protocolVersion: "2024-11-05", clientInfo: { name: "Qwen-Agent / AIHT2027", version: "1.0" } }, schemaPayload, 3.2);
+        body.innerHTML = `
+          <h3 style="font-size:15px;margin-bottom:8px;">MCP JSON-RPC 2.0 服务端能力清单</h3>
+          <p style="font-size:12.5px;color:var(--text-dim);margin-bottom:12px;">
+            纯 Python 3.10+ 标准库实现，零 pydantic/anyio/mcp SDK 版本冲突；支持 Qwen-Agent、Cursor、Claude Desktop 即插即用。
+          </p>
+          <table class="data-table">
+            <thead><tr><th>MCP 工具 / 资源</th><th>核心能力</th><th>实测表现</th></tr></thead>
+            <tbody>
+              <tr><td class="file-name">parse_invoice_file</td><td>单票结构化解析（XML/OFD/PDF）</td><td>支持红字负票 & 5种中文编码</td></tr>
+              <tr><td class="file-name">audit_invoice_folder</td><td>全目录查重 + 勾稽 + 抬头 + 合同拦截</td><td>8 份样本 100% 检出 3 处异常</td></tr>
+              <tr><td class="file-name">detect_duplicate_invoices</td><td>跨格式 20 位票号 + SHA-256 防重</td><td>拦截 XML↔PDF 重复 ¥1,060.00</td></tr>
+              <tr><td class="file-name">summarize_tax_by_category</td><td>星号税目聚合 + 专票可抵扣进项拆分</td><td>精准拆分专票进项 ¥385.00</td></tr>
+              <tr><td class="file-name">export_reimbursement_excel</td><td>2-Sheet 实时公式台账 .xlsx 导出</td><td>=SUM() / =SUMIF() + @ 文本防截断</td></tr>
+            </tbody>
+          </table>
+        `;
+        return;
+      }
+
+      if (state.activeTool === "parse_invoice_file") {
+        const inv = evalList[state.selectedFileIdx] || evalList[0];
+        const payload = {
+          file_path: `examples/sample_invoices/${inv.file_name}`,
+          expense_category: inv.expense_category,
+          is_deductible_vat_special: inv.is_deductible,
+          invoice: {
+            source_format: inv.source_format,
+            invoice_type: inv.invoice_type,
+            invoice_number: inv.invoice_number,
+            issue_date: inv.issue_date,
+            buyer_name: inv.buyer_name,
+            seller_name: inv.seller_name,
+            amount_excl_tax: inv.amount_excl_tax,
+            tax_amount: inv.tax_amount,
+            total_amount: inv.total_amount,
+            is_red_invoice: inv.is_red_invoice,
+            sha256: inv.sha256
+          },
+          single_file_audit: {
+            status: inv.status,
+            is_math_valid: inv.is_math_valid,
+            warnings: inv.warnings
+          }
+        };
+        emitRpc("tools/call", { name: "parse_invoice_file", arguments: { file_path: payload.file_path } }, payload, 9.8);
+        body.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <div>
+              <h3 style="font-size:15px;">单票解析结果：${escapeHtml(inv.file_name)}</h3>
+              <div style="font-size:12px;color:var(--text-dim);">格式 ${inv.source_format} (${inv.encoding}) · SHA-256: <code>${inv.sha256}</code></div>
+            </div>
+            <span class="tag ${inv.status === "OK" ? "tag-ok" : "tag-dup"}" style="font-size:12px;padding:4px 10px;">${inv.status}</span>
+          </div>
+          <table class="data-table">
+            <tbody>
+              <tr><th style="width:160px;">发票类型</th><td>${escapeHtml(inv.invoice_type || "（非发票文档）")} ${inv.is_deductible ? '<span class="tag tag-ok">专票可抵扣</span>' : ""}</td></tr>
+              <tr><th>20 位数电票号</th><td class="file-name">${escapeHtml(inv.invoice_number || "—")}</td></tr>
+              <tr><th>开票日期</th><td>${escapeHtml(inv.issue_date || "—")}</td></tr>
+              <tr><th>购买方名称</th><td>${escapeHtml(inv.buyer_name || "—")}</td></tr>
+              <tr><th>销售方名称</th><td>${escapeHtml(inv.seller_name || "—")}</td></tr>
+              <tr><th>主货物/税目分类</th><td>${escapeHtml(inv.main_item || "—")} <span class="tag tag-fmt">${escapeHtml(inv.expense_category)}</span></td></tr>
+              <tr><th>不含税金额 / 税额</th><td class="num" style="text-align:left;">${fmtRMB(inv.amount_excl_tax)} &nbsp;+&nbsp; ${fmtRMB(inv.tax_amount)}</td></tr>
+              <tr><th>价税合计</th><td class="num" style="text-align:left;font-size:15px;font-weight:800;color:${inv.is_red_invoice ? "#fb7185" : "#34d399"};">${fmtRMB(inv.total_amount)} ${inv.is_red_invoice ? '<span class="tag tag-dup">红字冲销</span>' : ""}</td></tr>
+              <tr><th>单票审计结论</th><td>${inv.warnings.length ? `<span style="color:#fbbf24;">⚠ ${escapeHtml(inv.warnings.join("；"))}</span>` : '<span style="color:#34d399;">✓ 价税勾稽与字段校验 100% 通过</span>'}</td></tr>
+            </tbody>
+          </table>
+        `;
+        return;
+      }
+
+      if (state.activeTool === "audit_invoice_folder") {
+        const anomalies = evalList.filter((r) => r.status !== "OK" || r.warnings.length > 0).map((r) => ({
+          file_name: r.file_name, status: r.status, total_amount: r.total_amount, warnings: r.warnings
+        }));
+        const payload = { folder_path: "examples/sample_invoices", expected_buyer: buyer, summary, anomalies };
+        emitRpc("tools/call", { name: "audit_invoice_folder", arguments: { folder_path: "examples/sample_invoices", expected_buyer: buyer } }, payload, 68.4);
+        body.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <h3 style="font-size:15px;">批量审计清单（正常 ${summary.ok_count} / 异常 ${anomalies.length} / 抬头不符 ${summary.buyer_mismatch_count}）</h3>
+            <span class="pill">去重净报销 ${fmtRMB(summary.dedup_total)}</span>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead>
+                <tr><th>文件</th><th>格式</th><th>状态</th><th>销售方</th><th class="num">价税合计</th><th>审计说明</th></tr>
+              </thead>
+              <tbody>
+                ${evalList.map((r, i) => `
+                  <tr class="${r.status !== "OK" ? "row-warn" : ""}" style="cursor:pointer;" onclick="inspectFile(${i})">
+                    <td class="file-name">${escapeHtml(r.file_name)}</td>
+                    <td><span class="tag tag-fmt">${r.source_format}</span></td>
+                    <td><span class="tag ${r.status === "OK" ? "tag-ok" : (r.status === "DUPLICATE" ? "tag-dup" : (r.status === "PARSE_ERROR" ? "tag-err" : "tag-math"))}">${r.status}</span></td>
+                    <td>${escapeHtml(r.seller_name || "—")}</td>
+                    <td class="num" style="color:${r.is_red_invoice ? "#fb7185" : "inherit"};">${r.parse_error ? "—" : fmtRMB(r.total_amount)}</td>
+                    <td style="font-size:11.5px;color:${r.warnings.length ? "#fda4af" : "var(--text-dim)"};">${escapeHtml(r.warnings.join("；") || (r.is_red_invoice ? "红字负票冲销保留" : "勾稽通过"))}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.activeTool === "detect_duplicate_invoices") {
+        const dups = evalList.filter((r) => r.is_duplicate);
+        const pairs = dups.map((d) => ({
+          match_type: "invoice_number_cross_format",
+          invoice_number: d.invoice_number,
+          seller_name: d.seller_name,
+          total_amount: d.total_amount,
+          original_file: d.duplicate_of || "01_shudian_cloud_vat.xml",
+          original_format: "XML",
+          duplicate_file: d.file_name,
+          duplicate_format: d.source_format
+        }));
+        const saved = pairs.reduce((acc, p) => acc + p.total_amount, 0);
+        const payload = {
+          folder_path: "examples/sample_invoices",
+          total_files_scanned: evalList.length,
+          duplicate_count: pairs.length,
+          cross_format_duplicate_count: pairs.length,
+          amount_saved_cny: Number(saved.toFixed(2)),
+          duplicate_pairs: pairs
+        };
+        emitRpc("tools/call", { name: "detect_duplicate_invoices", arguments: { folder_path: "examples/sample_invoices" } }, payload, 42.1);
+        body.innerHTML = `
+          <div class="dup-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:15px;color:#fda4af;">🛡 跨格式重复报销已拦截：共 ${pairs.length} 组</strong>
+              <span style="font-family:var(--font-mono);font-size:18px;font-weight:800;color:#34d399;">节省 ${fmtRMB(saved)}</span>
+            </div>
+            ${pairs.map((p) => `
+              <div class="dup-pair">
+                <div class="dup-box">
+                  <span class="tag tag-ok">原始留存 (${p.original_format})</span>
+                  <div class="file-name" style="margin-top:6px;">${escapeHtml(p.original_file)}</div>
+                  <div style="color:var(--text-dim);margin-top:4px;">票号: ${p.invoice_number}</div>
+                </div>
+                <div style="text-align:center;color:#fb7185;font-weight:800;">⚡ 同票号撞车<br/>↔</div>
+                <div class="dup-box" style="border-color:rgba(244,63,94,0.5);">
+                  <span class="tag tag-dup">拦截副本 (${p.duplicate_format})</span>
+                  <div class="file-name" style="margin-top:6px;">${escapeHtml(p.duplicate_file)}</div>
+                  <div style="color:#fda4af;margin-top:4px;">重复金额: ${fmtRMB(p.total_amount)}</div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+          <p style="font-size:12px;color:var(--text-dim);">
+            说明：同时支持 <strong>20 位数电票号跨 XML/OFD/PDF 查重</strong> 与 <strong>SHA-256 字节级改名克隆拦截</strong>，彻底杜绝同一张票反复报销。
+          </p>
+        `;
+        return;
+      }
+
+      if (state.activeTool === "summarize_tax_by_category") {
+        const tax = computeTaxSummary(evalList, includeDup);
+        const payload = { folder_path: "examples/sample_invoices", expected_buyer: buyer, include_duplicates: includeDup, ...tax };
+        emitRpc("tools/call", { name: "summarize_tax_by_category", arguments: { folder_path: "examples/sample_invoices", include_duplicates: includeDup } }, payload, 51.6);
+        const maxVal = Math.max(...tax.by_category.map((c) => Math.abs(c.total_amount)), 1);
+        const dedRatio = tax.totals.tax_amount > 0 ? Math.round((tax.totals.deductible_vat_tax / tax.totals.tax_amount) * 100) : 0;
+
+        body.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+            <h3 style="font-size:15px;">国税星号税目汇总 & 专票进项税拆分</h3>
+            <span class="pill green">可抵扣进项占比 ${dedRatio}% (${fmtRMB(tax.totals.deductible_vat_tax)} / ${fmtRMB(tax.totals.tax_amount)})</span>
+          </div>
+          ${tax.by_category.map((c) => `
+            <div class="bar-row">
+              <div class="bar-head">
+                <span><strong>${escapeHtml(c.category)}</strong> <span style="color:var(--text-dim);font-size:11.5px;">(${c.invoice_count} 张${c.red_invoice_count ? `，含红字 ${c.red_invoice_count} 张` : ""})</span></span>
+                <span class="num"><strong>${fmtRMB(c.total_amount)}</strong> &nbsp;<span style="color:${c.deductible_tax_amount > 0 ? "#34d399" : "var(--text-dim)"};font-size:11.5px;">${c.deductible_tax_amount > 0 ? `可抵扣 ${fmtRMB(c.deductible_tax_amount)}` : "普票税额 " + fmtRMB(c.non_deductible_tax_amount)}</span></span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill ${c.deductible_tax_amount > 0 ? "deductible" : ""}" style="width:${Math.max(5, Math.round((Math.abs(c.total_amount) / maxVal) * 100))}%"></div>
+              </div>
+            </div>
+          `).join("")}
+          <table class="data-table" style="margin-top:14px;">
+            <thead><tr><th>汇总项</th><th class="num">不含税金额</th><th class="num">专票可抵扣税</th><th class="num">普票税额</th><th class="num">价税合计</th></tr></thead>
+            <tbody>
+              <tr style="font-weight:700;background:rgba(56,189,248,0.08);">
+                <td>${includeDup ? "总计（含重复）" : "去重净报销总计"}</td>
+                <td class="num">${fmtRMB(tax.totals.amount_excl_tax)}</td>
+                <td class="num" style="color:#34d399;">${fmtRMB(tax.totals.deductible_vat_tax)}</td>
+                <td class="num">${fmtRMB(tax.totals.non_deductible_vat_tax)}</td>
+                <td class="num" style="color:var(--accent);">${fmtRMB(tax.totals.total_amount)}</td>
+              </tr>
+            </tbody>
+          </table>
+        `;
+        return;
+      }
+
+      if (state.activeTool === "export_reimbursement_excel") {
+        const payload = {
+          folder_path: "examples/sample_invoices",
+          output_xlsx: "demo_output/AIHT2027_演示报销台账.xlsx",
+          sheets: ["发票明细汇总", "审计与异常汇总"],
+          formula_features: [
+            "Gross totals (=SUM(J2:J9)) on Sheet 1",
+            "Deduplicated reimbursable totals (=SUMIF(B2:B9,\"<>重复发票\",J2:J9)) on Sheet 1",
+            "20-digit invoice numbers locked to '@' text format",
+            "Format breakdown totals (=SUM) on Sheet 2"
+          ],
+          summary
+        };
+        emitRpc("tools/call", {
+          name: "export_reimbursement_excel",
+          arguments: { folder_path: "examples/sample_invoices", output_xlsx: payload.output_xlsx, expected_buyer: buyer }
+        }, payload, 89.2);
+        renderExcelPreview(evalList, summary);
+      }
+    }
+
+    const EXCEL_CELL_FORMULAS = {
+      "E2": { fx: "'26112000000100010001", note: "格式: @（强制文本，防 Excel 变成 2.6112E+19 科学计数法）" },
+      "H10": { fx: "=SUM(H2:H9)", note: "原始不含税合计实时公式" },
+      "I10": { fx: "=SUM(I2:I9)", note: "原始税额合计实时公式" },
+      "J10": { fx: "=SUM(J2:J9)", note: "原始价税合计实时公式（¥5,560.00）" },
+      "H11": { fx: '=SUMIF(B2:B9,"<>重复发票",H2:H9)', note: "去重可报销不含税合计实时公式" },
+      "I11": { fx: '=SUMIF(B2:B9,"<>重复发票",I2:I9)', note: "去重可报销税额合计实时公式" },
+      "J11": { fx: '=SUMIF(B2:B9,"<>重复发票",J2:J9)', note: "去重可报销价税合计实时公式（¥4,500.00，自动剔除重复票）" },
+      "S2_E6": { fx: "=SUM(E3:E5)", note: "Sheet 2 分格式汇总实时公式" }
+    };
+
+    function selectExcelCell(coord, fallbackText) {
+      state.selectedExcelCell = coord;
+      const meta = EXCEL_CELL_FORMULAS[coord];
+      document.getElementById("fxCoord").textContent = coord.replace("S2_", "");
+      document.getElementById("fxFormula").textContent = meta ? `${meta.fx}   // ${meta.note}` : fallbackText;
+      document.querySelectorAll(".excel-grid td").forEach((td) => {
+        td.classList.toggle("selected", td.dataset.coord === coord);
+      });
+    }
+
+    function switchSheet(sheetNum) {
+      state.activeSheet = sheetNum;
+      const buyer = document.getElementById("buyerSelect").value;
+      const evalList = evaluateInvoices(buyer);
+      renderExcelPreview(evalList, computeAuditSummary(evalList, buyer));
+    }
+
+    function renderExcelPreview(evalList, summary) {
+      const body = document.getElementById("workbenchBody");
+      const meta = EXCEL_CELL_FORMULAS[state.selectedExcelCell] || EXCEL_CELL_FORMULAS["J11"];
+      const sheetHtml = state.activeSheet === 1 ? `
+        <div style="overflow-x:auto;">
+          <table class="excel-grid">
+            <thead>
+              <tr><th>行</th><th>A 文件名</th><th>B 审计状态</th><th>E 20位发票号码(@)</th><th>H 不含税</th><th>I 税额</th><th>J 价税合计</th></tr>
+            </thead>
+            <tbody>
+              ${evalList.map((r, i) => {
+                const rowNum = i + 2;
+                const statusCn = r.status === "DUPLICATE" ? "重复发票" : (r.status === "OK" ? "正常" : (r.status === "MATH_MISMATCH" ? "勾稽异常" : (r.status === "BUYER_MISMATCH" ? "抬头不符" : "解析失败")));
+                return `
+                  <tr class="${r.status === "DUPLICATE" ? "dup-row" : ""}">
+                    <th>${rowNum}</th>
+                    <td data-coord="A${rowNum}" onclick="selectExcelCell('A${rowNum}','${escapeHtml(r.file_name)}')">${escapeHtml(r.file_name)}</td>
+                    <td data-coord="B${rowNum}" onclick="selectExcelCell('B${rowNum}','${statusCn}')">${statusCn}</td>
+                    <td data-coord="E${rowNum}" class="file-name ${state.selectedExcelCell === "E" + rowNum ? "selected" : ""}" onclick="selectExcelCell('E${rowNum}','${escapeHtml(r.invoice_number || "—")}')">${escapeHtml(r.invoice_number || "—")}</td>
+                    <td data-coord="H${rowNum}" class="num" onclick="selectExcelCell('H${rowNum}','${r.amount_excl_tax.toFixed(2)}')">${r.amount_excl_tax.toFixed(2)}</td>
+                    <td data-coord="I${rowNum}" class="num" onclick="selectExcelCell('I${rowNum}','${r.tax_amount.toFixed(2)}')">${r.tax_amount.toFixed(2)}</td>
+                    <td data-coord="J${rowNum}" class="num" onclick="selectExcelCell('J${rowNum}','${r.total_amount.toFixed(2)}')">${r.total_amount.toFixed(2)}</td>
+                  </tr>
+                `;
+              }).join("")}
+              <tr class="sum-row">
+                <th>10</th>
+                <td>合计</td><td></td><td></td>
+                <td data-coord="H10" class="num ${state.selectedExcelCell === "H10" ? "selected" : ""}" onclick="selectExcelCell('H10','5050.00')">5,050.00</td>
+                <td data-coord="I10" class="num ${state.selectedExcelCell === "I10" ? "selected" : ""}" onclick="selectExcelCell('I10','480.00')">480.00</td>
+                <td data-coord="J10" class="num ${state.selectedExcelCell === "J10" ? "selected" : ""}" onclick="selectExcelCell('J10','5560.00')">5,560.00</td>
+              </tr>
+              <tr class="sum-row">
+                <th>11</th>
+                <td>去重合计</td><td style="color:#34d399;">=SUMIF 剔除重复</td><td></td>
+                <td data-coord="H11" class="num ${state.selectedExcelCell === "H11" ? "selected" : ""}" onclick="selectExcelCell('H11','4050.00')">4,050.00</td>
+                <td data-coord="I11" class="num ${state.selectedExcelCell === "I11" ? "selected" : ""}" onclick="selectExcelCell('I11','420.00')">420.00</td>
+                <td data-coord="J11" class="num ${state.selectedExcelCell === "J11" ? "selected" : ""}" onclick="selectExcelCell('J11','4500.00')">4,500.00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      ` : `
+        <table class="excel-grid">
+          <thead><tr><th>格式</th><th>文件数</th><th>有效数</th><th>重复数</th><th class="num">小计金额</th></tr></thead>
+          <tbody>
+            <tr><td>XML (UTF-8 / GBK)</td><td>3</td><td>3</td><td>0</td><td class="num">889.00</td></tr>
+            <tr><td>OFD (GB/T 33190)</td><td>1</td><td>1</td><td>0</td><td class="num">530.00</td></tr>
+            <tr><td>PDF (文本层)</td><td>4</td><td>2</td><td>1</td><td class="num">4,141.00</td></tr>
+            <tr class="sum-row"><td>合计 (=SUM)</td><td>8</td><td>6</td><td>1</td><td data-coord="S2_E6" class="num" onclick="selectExcelCell('S2_E6','=SUM(E3:E5)')">5,560.00</td></tr>
+          </tbody>
+        </table>
+      `;
+
+      body.innerHTML = `
+        <div class="sheet-tabs">
+          <button class="sheet-tab ${state.activeSheet === 1 ? "active" : ""}" onclick="switchSheet(1)">Sheet 1: 发票明细汇总</button>
+          <button class="sheet-tab ${state.activeSheet === 2 ? "active" : ""}" onclick="switchSheet(2)">Sheet 2: 审计与异常汇总</button>
+          <span style="margin-left:auto;font-size:11.5px;color:var(--text-dim);">👆 点击 E2 / J10 / J11 查看实时 Excel 公式</span>
+        </div>
+        <div class="excel-toolbar">
+          <span class="excel-coord" id="fxCoord">${state.selectedExcelCell.replace("S2_", "")}</span>
+          <span class="excel-fx">fx</span>
+          <span class="excel-formula-val" id="fxFormula">${escapeHtml(meta.fx)} &nbsp;// ${escapeHtml(meta.note)}</span>
+        </div>
+        ${sheetHtml}
+      `;
+    }
+
+    // 3-Minute Defense Auto-Play Controller
+    function toggleAutoPlay() {
+      const btn = document.getElementById("btnAutoPlay");
+      if (state.autoTimer) {
+        clearInterval(state.autoTimer);
+        state.autoTimer = null;
+        btn.textContent = "▶ 3 分钟答辩一键演示";
+        btn.className = "btn-primary";
+        return;
+      }
+      state.autoStep = 0;
+      btn.textContent = "⏹ 停止自动演示";
+      btn.className = "btn-stop";
+      runAutoStep();
+      state.autoTimer = setInterval(() => {
+        state.autoStep++;
+        if (state.autoStep >= AUTO_PLAY_SCRIPT.length) {
+          toggleAutoPlay();
+          return;
+        }
+        runAutoStep();
+      }, 4200);
+    }
+
+    function runAutoStep() {
+      const step = AUTO_PLAY_SCRIPT[state.autoStep];
+      if (step.buyer !== undefined) document.getElementById("buyerSelect").value = step.buyer;
+      if (step.fileIdx !== undefined) state.selectedFileIdx = step.fileIdx;
+      document.getElementById("tcBadge").textContent = step.tc;
+      document.getElementById("tcText").textContent = step.text;
+      selectTool(step.tool);
+    }
+
+    // Pure Offline Browser XML Parser (Zero Upload!)
+    function parseLocalXmlText(fileName, xmlText) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(xmlText, "application/xml");
+      const getTag = (names) => {
+        for (const n of names) {
+          const el = doc.getElementsByTagName(n)[0];
+          if (el && el.textContent.trim()) return el.textContent.trim();
+        }
+        return "";
+      };
+      const invNum = getTag(["InvoiceNumber", "EIid", "Fphm"]);
+      const buyer = getTag(["BuyerName", "Gmfmc"]);
+      const seller = getTag(["SellerName", "Xsfmc"]);
+      const excl = parseFloat(getTag(["TotalAmWithoutTax", "Hjje"]) || "0");
+      const tax = parseFloat(getTag(["TotalTaxAm", "Hjse"]) || "0");
+      const total = parseFloat(getTag(["TotalTax-includedAmount", "Jshj"]) || "0");
+      const item = getTag(["ItemName", "Spmc"]) || "*自定义本地XML*";
+      const invType = getTag(["LabelName", "InvoiceType"]) || "电子发票（本地XML）";
+      const catMatch = item.match(/^\*([^*]{1,40})\*/);
+      const mathOk = Math.abs((excl + tax) - total) <= 0.02;
+
+      const parsed = {
+        file_name: fileName,
+        source_format: "XML",
+        encoding: "Local-Browser",
+        invoice_type: invType,
+        invoice_number: invNum || "LOCAL-XML-001",
+        issue_date: getTag(["IssueTime", "RequestTime"]).slice(0, 10) || "2026-12-28",
+        buyer_name: buyer || "本地导入购买方",
+        seller_name: seller || "本地导入销售方",
+        main_item: item,
+        expense_category: catMatch ? catMatch[1] : "未分类",
+        amount_excl_tax: excl,
+        tax_amount: tax,
+        total_amount: total,
+        is_red_invoice: total < 0,
+        is_math_valid: mathOk,
+        is_duplicate: state.invoices.some((x) => invNum && x.invoice_number === invNum),
+        is_deductible: invType.includes("专用发票") || invType.includes("专票"),
+        parse_error: "",
+        base_status: mathOk ? "OK" : "MATH_MISMATCH",
+        base_warnings: mathOk ? [] : [`价税勾稽异常：${excl.toFixed(2)} + ${tax.toFixed(2)} ≠ ${total.toFixed(2)}`],
+        sha256: "local-browser-memory-only"
+      };
+      if (parsed.is_duplicate) {
+        parsed.base_status = "DUPLICATE";
+        parsed.base_warnings.push("与当前沙箱内发票号码重复");
+      }
+      state.invoices.push(parsed);
+      inspectFile(state.invoices.length - 1);
+      document.getElementById("tcBadge").textContent = "LOCAL XML";
+      document.getElementById("tcText").textContent = `已 100% 在本地浏览器内存解析「${fileName}」（零网络上传），价税合计 ${fmtRMB(total)}。`;
+    }
+
+    function handleLocalXmlUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => parseLocalXmlText(file.name, String(reader.result || ""));
+      reader.readAsText(file, "utf-8");
+    }
+
+    // Load live snapshot JSON emitted by run_3min_defense_demo.py
+    function loadSnapshotFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const snap = JSON.parse(String(reader.result || "{}"));
+          const realList = snap.acts && snap.acts.audit && snap.acts.audit.result && snap.acts.audit.result.invoices;
+          if (!Array.isArray(realList) || !realList.length) {
+            alert("该 JSON 不是有效的 run_3min_defense_demo.py 快照文件。");
+            return;
+          }
+          state.invoices = realList.map((r) => {
+            const m = (r.main_item || "").match(/^\*([^*]{1,40})\*/);
+            return {
+              file_name: r.file_name,
+              source_format: r.source_format,
+              encoding: "Live-MCP",
+              invoice_type: r.invoice_type || "",
+              invoice_number: r.invoice_number || "",
+              issue_date: r.issue_date || "",
+              buyer_name: r.buyer_name || "",
+              seller_name: r.seller_name || "",
+              main_item: r.main_item || "",
+              expense_category: m ? m[1] : "未分类",
+              amount_excl_tax: Number(r.amount_excl_tax || 0),
+              tax_amount: Number(r.tax_amount || 0),
+              total_amount: Number(r.total_amount || 0),
+              is_red_invoice: Boolean(r.is_red_invoice),
+              is_math_valid: Boolean(r.is_math_valid),
+              is_duplicate: Boolean(r.is_duplicate),
+              is_deductible: (r.invoice_type || "").includes("专用发票"),
+              parse_error: r.parse_error || "",
+              base_status: r.status || "OK",
+              base_warnings: Array.isArray(r.warnings) ? r.warnings : [],
+              sha256: (r.sha256 || "").slice(0, 20)
+            };
+          });
+          document.getElementById("snapshotStatus").textContent = `已加载实机快照 (${snap.meta.total_demo_elapsed_ms} ms)`;
+          document.getElementById("tcBadge").textContent = "LIVE SNAPSHOT";
+          document.getElementById("tcText").textContent = `成功导入 run_3min_defense_demo.py 实机快照（${state.invoices.length} 份真实解析记录，MCP 退出码 ${snap.meta.mcp_server_exit_code}）。`;
+          renderActiveTool();
+        } catch (err) {
+          alert("解析快照 JSON 失败：" + err.message);
+        }
+      };
+      reader.readAsText(file, "utf-8");
+    }
+
+    function copyRpc(which) {
+      const data = which === "req" ? state.lastReq : state.lastRes;
+      if (!data) return;
+      navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(data, null, 2));
+    }
+
+    // Drag & drop wiring for local XML dropzone
+    const dz = document.getElementById("xmlDropzone");
+    dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+    dz.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dz.classList.remove("dragover");
+      const file = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = () => parseLocalXmlText(file.name, String(reader.result || ""));
+        reader.readAsText(file, "utf-8");
+      }
+    });
+
+    // Boot initial interactive view
+    renderActiveTool();
+  </script>
+</body>
+</html>

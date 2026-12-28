@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cn-einvoice-mcp"
+version = "0.1.0"
+description = "Zero-dependency stdio MCP (Model Context Protocol) Server for offline China e-Invoice (XML / OFD / PDF) parsing, auditing, and Excel reporting"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+    { name = "XiaoShu Studio" },
+]
+keywords = [
+    "mcp",
+    "model-context-protocol",
+    "china",
+    "einvoice",
+    "shudianpiao",
+    "ofd",
+    "xml",
+    "pdf",
+    "qwen-agent",
+    "claude-desktop",
+    "cursor",
+    "finance",
+    "accounting",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Financial and Insurance Industry",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Office/Business :: Financial :: Accounting",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "cn-einvoice-kit>=0.1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "openpyxl>=3.0",
+]
+
+[project.scripts]
+cn-einvoice-mcp = "cn_einvoice_mcp.server:main"
+
+[project.urls]
+Homepage = "https://github.com/xiaoshu-studio/cn-einvoice-mcp"
+Repository = "https://github.com/xiaoshu-studio/cn-einvoice-mcp"
+Issues = "https://github.com/xiaoshu-studio/cn-einvoice-mcp/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"
